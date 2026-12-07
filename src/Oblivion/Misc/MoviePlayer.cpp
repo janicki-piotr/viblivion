@@ -977,9 +977,12 @@ void Movie::FitToScreen()
         return;
     float fW = (float)Renderer::GetScreenWidth(), fH = (float)Renderer::GetScreenHeight();
     float fScaleW = fW / (float)pBink->Width, fScaleH = fH / (float)pBink->Height;
-    // The menu background fills the screen, cropping the long side; other movies fit inside it.
-    bool bFill = GetPlayingBackground();
-    fScale = (fScaleW > fScaleH) == bFill ? fScaleW : fScaleH;
+    // The menu background is scaled to the screen height as in PlayBackground (pillarboxed on ultrawide instead of
+    // zoomed in); other movies fit inside the screen.
+    if (GetPlayingBackground())
+        fScale = fScaleH;
+    else
+        fScale = fScaleW < fScaleH ? fScaleW : fScaleH;
     fXCoordOffset = (fW - fScale * pBink->Width) * 0.5f;
     fYCoordOffset = (fH - fScale * pBink->Height) * 0.5f;
 }
