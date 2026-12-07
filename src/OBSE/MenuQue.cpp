@@ -969,7 +969,11 @@ static bool Cmd_ShowGenericMenu_Execute(COMMAND_ARGS)
         return true;
     }
     s_genericButton = -1;
-    if (GenericMenu::Create(file, nullptr, false, nullptr, Interface::eDONE))
+    // MenuQue replaces an open generic menu at once: LINK and Progress Tracker call ShowGenericMenu from a generic
+    // menu's OnClick and fill the new menu with SetMenu*Value ... 1011 on the next line. With eDONE the game queues the
+    // new menu until the shown one closes; eVALUE with no values skips that check and deletes the old menu tile.
+    // Safe here: menu events run from OBSEHooks::OnFrame, never inside the old menu's DoClick.
+    if (GenericMenu::Create(file, nullptr, false, nullptr, Interface::eVALUE, (Tile::Value*)nullptr))
     {
         s_closingID = (SInt32)closingID;
         s_closingTile = (SInt32)closingID > 0 ? Menu::GetMenuByClass(Interface::eGenericMenu) : nullptr;
