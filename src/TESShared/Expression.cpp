@@ -327,7 +327,10 @@ char* CExpression::InfixToPostfix(char* apInfix, UInt32& auiSize)
     int iLen;
     do
     {
-        char token[0x40];
+        // [MQ:M09] was 0x40 (as in the game): a function-call token holds the whole compiled call with its string
+        // arguments, so long OBSE calls (Progress Tracker's RunBatchScript INIs) overran it and tripped /GS on x64.
+        // A token is never longer than the infix (0x200).
+        char token[0x400];
         EXPRESSION_OPERATORS eNewOperator = EXP_COUNT;
         iLen = GetNextToken(&ifptr, token, eNewOperator, false, 0);
         if (iLen)
@@ -560,7 +563,7 @@ double CExpression::Eval(const char* sptr, TESObjectREFR* apFunctionOwner, TESOb
     ExpressionOperand kA;
     ExpressionOperand kResult;
     memset(&kResult, 0, sizeof(kResult));
-    char tokenBuffer[0x40];
+    char tokenBuffer[0x400];  // [MQ:M09] was 0x40, see InfixToPostfix
     char postfix[0x201];
     if (!postfixSize || m_ExpressionError)
         return 0.0;
