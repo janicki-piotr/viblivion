@@ -17,6 +17,7 @@
 #include "OBSE/Commands_MiscReference.h"
 #include "TESShared/TESScriptShared.h"
 #include "OBSE/ScriptUtils.h"
+#include "OBSE/MenuQue.h"
 
 IDebugLog gLog("obse.log");
 
@@ -67,6 +68,7 @@ void OBSEHooks::OnFrame()
 		InventoryReference::Clean();
 
 	EventManager::Tick();
+	MenuQueHooks::OnFrame();	// [MQ:M03] menu open/close polling, queued menu events
 }
 
 SCRIPT_FUNCTION* OBSEHooks::GetFunctionDef(UInt32 auiOpcode)

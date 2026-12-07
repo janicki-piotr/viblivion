@@ -152,4 +152,27 @@ To szczególnie ważne dla zachowań nieopisanych w dokumentacji.
 - `menuque` wychodzi od `main` i nie zawiera zmian DLSS. Dzięki temu nadaje się na PR do upstreamu.
 - Znaczniki wpięć: `// [MQ:Mxx]`.
 - Instrukcja budowania i stan środowiska: `plan.md` na gałęzi `dlss`, etap 0. Na dziś brakuje narzędzi C++ w Visual Studio i WSL.
+
+## 10. Stan implementacji (2026-12-07)
+
+Zamiast katalogu `src/MenuQue/` jest jeden plik `src/OBSE/MenuQue.cpp` (+ `MenuQue.h` z wpięciami), dopisany do `Oblivion.vcproj` jak reszta OBSE.
+Rejestruje wszystkie 90 komend w trzech blokach opkodów. Nie testowane jeszcze w grze.
+
+**Działa (etapy 2–4 i część 5):**
+
+- ścieżki: `name`, `name#n`, `#n` (od 1, w kolejności z pliku XML; ujemne od końca), korzenie 1 (strings) i 2 (aktywny kafel);
+- `tile_GetFloat/GetString/HasTrait/SetFloat/SetString/FadeFloat/GetInfo/GetName/GetVar`;
+- rodziny `mq*MenuChild*` (indeks dla tokenu `#nazwa`, od 0), `mq*MenuActive*`, `mq*MenuGlobal*` (korzeń strings), `mqCreateMenu*Value`;
+- `InsertXML` (plik z `Data\Menus\Prefabs` albo tekst XML; brak pliku = 0, bez crasha), `InsertXMLTemplate` (obie kolejności: szablon|komponent i komponent|szablon, opcjonalna nowa nazwa);
+- `Data\Menus\Strings\*.xml` wczytywane pod korzeń strings (alfabetycznie);
+- zdarzenia `OnOpen`, `OnClose`, `OnClick`, `OnMouseover` (nazwy bez rozróżniania wielkości liter), `GetMenuEventType`. Zdarzenia są kolejkowane i wywoływane w `OBSEHooks::OnFrame`, czyli do jednej klatki po fakcie, a nie w trakcie obsługi kliknięcia;
+- `ShowGenericMenu` z `closingID`, `GetGenericButtonPressed`;
+- `GetMousePos` (tryby 0/1/2), `IsTextEditInUse`, `GetTextEditString`, `ShowMagicPopupMenu` (1 ponawia `DoEnter` na kaflu pod kursorem, 0 chowa);
+- `mqGetActiveQuestTargets`, wrappery zadań, klas, mapy i `mqGetEnchMenuBaseItem` (komendy OBSE);
+- `GetAllSkills`, `GetSkillForm`, `GetAVSkillMasteryLevelC`;
+- `GetFontLoaded` / `GetLoadedFonts` tylko dla 5 fontów gry (dodatkowe fonty, M06, nie są zrobione: Progress Tracker dostaje 0).
+
+**Zaślepki** (poprawna sygnatura, wynik 0 lub pusty): mapa (`UpdateLocalMap`, `GetWorldMap*`, `SetWorldMapData`, `GetLocalMapSeen`), `ShowTrainingMenu`, `ShowLevelUpMenu`, `ShowTextEditMenu`, `SetTextEditString`, `GetTextEditBox`, `Get/SetMouseImage`, rozszerzone skille z bloku C, `Kyoma_Test`. Zdarzenia `OnTextEdit*` dają się zarejestrować, ale się nie wywołują.
+
+**Wpięcia:** M02 (`InterfaceManager.cpp`, kliknięcia i najechanie), M03 (`obse.cpp`, `OnFrame`: odpytywanie `Menu::xMenuList` zamiast wpięcia w `Menu.cpp`), M04 (strings), M07 (`EditableTextField::SetEditing` i destruktor), M08 (`GenericMenu::DoClick`, `closingID`). M05 i M06 nie są użyte.
 - Żeby grać z obiema funkcjami naraz, później powstanie gałąź łącząca `dlss` i `menuque`.

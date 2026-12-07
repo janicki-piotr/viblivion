@@ -2,6 +2,7 @@
 #include "BSShared/BSAssert.h"
 #ifdef TES4_OBSE
 #include "OBSE/Hooks_Input.h"
+#include "OBSE/MenuQue.h"
 #endif
 #include "BSHavok/bhkBlendController.h"
 #include "BSHavok/bhkCharacterController.h"
@@ -2107,6 +2108,9 @@ void InterfaceManager::SetCurrentFocusTarget(Tile* apTarget, SInt32 aiType, SInt
             this->pMouseOverTarget->Set(0xFF0, this->iLastXDefault);
         }
         apTarget->Set(Tile::eMouseOver, 1.0f);
+#ifdef TES4_OBSE
+        MenuQueHooks::OnMouseover(apTarget);   // [MQ:M02]
+#endif
         this->pMouseOverTarget->GetMenu()->DoEnter((SInt32)this->pMouseOverTarget->GetFloat(Tile::eID), this->pMouseOverTarget);
     }
     else if (aiType == 0xFE1)
@@ -2117,6 +2121,9 @@ void InterfaceManager::SetCurrentFocusTarget(Tile* apTarget, SInt32 aiType, SInt
         apTarget->Set(Tile::eClickCountAfter, apTarget->GetFloat(Tile::eClickCountBefore) + 1.0f);
         apTarget->Set(Tile::eClicked, 1.0f);
         apTarget->Set(Tile::eClicked, 0.0f);
+#ifdef TES4_OBSE
+        MenuQueHooks::OnClick(apTarget);   // [MQ:M02]
+#endif
         apTarget->GetMenu()->DoClick((SInt32)apTarget->GetFloat(Tile::eID), apTarget);
         apTarget->UpdateChildren(0);
         if (this->pMouseOverTarget && (!this->pMouseOverTarget->IsVisible() || this->pMouseOverTarget->GetFloat(Tile::eTarget) != 2.0f))
@@ -2300,6 +2307,9 @@ void InterfaceManager::DoGamepadEvent(Interface::enumGamepadButtons aiButton)
 #endif
             ptarget->Set(Tile::eClicked, 1.0f);
             ptarget->Set(Tile::eClicked, 0.0f);
+#ifdef TES4_OBSE
+            MenuQueHooks::OnClick(ptarget);   // [MQ:M02]
+#endif
             pFrontMenu->DoClick((SInt32)ptarget->GetFloat(Tile::eID), ptarget);
             return;
         }
@@ -2455,6 +2465,9 @@ void InterfaceManager::DoGamepadEvent(Interface::enumGamepadButtons aiButton)
 #endif
         ptarget->Set(Tile::eClicked, 1.0f);
         ptarget->Set(Tile::eClicked, 0.0f);
+#ifdef TES4_OBSE
+        MenuQueHooks::OnClick(ptarget);   // [MQ:M02]
+#endif
         ptarget->GetMenu()->DoClick((SInt32)ptarget->GetFloat(Tile::eID), pFocus);
         if (itype == 0xFDF)
             this->iModifierKeys &= 0xFFFB;
@@ -2474,6 +2487,9 @@ void InterfaceManager::DoGamepadEvent(Interface::enumGamepadButtons aiButton)
 #endif
         pFocus->Set(Tile::eClicked, 1.0f);
         pFocus->Set(Tile::eClicked, 0.0f);
+#ifdef TES4_OBSE
+        MenuQueHooks::OnClick(pFocus);   // [MQ:M02]
+#endif
         pFocus->GetMenu()->DoClick((SInt32)pFocus->GetFloat(Tile::eID), pFocus);
         pcontrols->ClearMenuButton(Interface::eButtonA);
     }
@@ -2504,6 +2520,9 @@ EditableTextField::EditableTextField()
 // FUNCTION PC1.2.1 0x0057FEB0 XB1.2.1 0x822F5F18 PC1.2 0x0057FE00 PC1.1 0x00574E90 PC1.0 0x00575050 XB1.0 ?.
 EditableTextField::~EditableTextField()
 {
+#ifdef TES4_OBSE
+    MenuQueHooks::OnTextEditing(this, false);   // [MQ:M07]
+#endif
 #ifdef TES4_GAMEPAD_UI
     PadKeyboardMenu::FieldEditing(this, false);
 #endif
@@ -2531,6 +2550,9 @@ void EditableTextField::SetEditing(bool bEditingText)
     if (!bEditing && bEditingText)
         iCurPos = sText.Length();
     bEditing = bEditingText;
+#ifdef TES4_OBSE
+    MenuQueHooks::OnTextEditing(this, bEditingText);   // [MQ:M07]
+#endif
 #ifdef TES4_GAMEPAD_UI
     PadKeyboardMenu::FieldEditing(this, bEditingText);   // the pad's on-screen keyboard types into it
 #endif
@@ -2898,6 +2920,9 @@ void InterfaceManager::Init(bool abInitialLoad)
     pStringRoot = pMenusRoot->ReadFile("Data\\Menus\\strings.xml");
     Menu::RemoveFromXMLArchive("Data\\Menus\\strings.xml", 0);
     this->pStringRoot->SetParent(0, 0);
+#ifdef TES4_OBSE
+    MenuQueHooks::LoadStrings(this->pStringRoot);   // [MQ:M04] Data\Menus\Strings\*.xml
+#endif
     NiNode* pDebugRoot = new NiNode;
     pDebugTextRoot = (NiNode*)pDebugRoot;
     pDebugRoot->SetName("InterfaceManager: DebugText Root");
@@ -3154,6 +3179,9 @@ void InterfaceManager::Idle()
 #endif
                     rOverTile->Set(Tile::eClicked, 1.0f);
                     rOverTile->Set(Tile::eClicked, 0.0f);
+#ifdef TES4_OBSE
+                    MenuQueHooks::OnClick(rOverTile);   // [MQ:M02]
+#endif
                     rOverMenu->DoClick((SInt32)rOverTile->GetFloat(Tile::eID), rOverTile);
                     if (!rOverTile)
                     {
@@ -3185,6 +3213,9 @@ void InterfaceManager::Idle()
                 {
                     this->pMouseOverTarget = rOverTile;
                     rOverTile->Set(Tile::eMouseOver, 1.0f);
+#ifdef TES4_OBSE
+                    MenuQueHooks::OnMouseover(rOverTile);   // [MQ:M02]
+#endif
                     rOverMenu->DoEnter((SInt32)rOverTile->GetFloat(Tile::eID), rOverTile);
                 }
                 if (this->bMouseInMotion)

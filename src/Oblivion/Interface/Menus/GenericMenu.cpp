@@ -7,6 +7,9 @@
 #include <stdarg.h>
 #include "TESShared/BSSimpleList.h"
 #include "Types.h"
+#ifdef TES4_OBSE
+#include "OBSE/MenuQue.h"
+#endif
 
 // GLOBAL PC1.2.1 0x00B3B2E0 XB1.2.1 ? PC1.2 0x00B3B2E0 PC1.1 0x00AFBFE0 PC1.0 0x00AE29E0 XB1.0 ?. Name src: OR PDB
 float GenericMenu::pResults[21];
@@ -58,6 +61,10 @@ void GenericMenu::Close(SInt32 aiID)
 // FUNCTION PC1.2.1 0x005A3D80 XB1.2.1 0x8230F730 PC1.2 0x005A3C30 PC1.1 0x005963E0 PC1.0 0x005965E0 XB1.0 ?.
 void GenericMenu::DoClick(SInt32 aiID, Tile* apTarget)
 {
+#ifdef TES4_OBSE
+    if (MenuQueHooks::OnGenericClick((Tile*)this->pMenu, aiID))   // [MQ:M08] ShowGenericMenu's closing id
+        return;
+#endif
     if ((SInt32)aiID <= 0)
         return;
     SInt32 pusers[21] = {
