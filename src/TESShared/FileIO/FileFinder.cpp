@@ -244,8 +244,18 @@ FileFinder::FILE_LOCATION FileFinder::LookForFile(char* apFilePath, UInt32 aiFla
 
 // Name & args src: OR PDB.
 // FUNCTION PC1.2.1 0x00431800 XB1.2.1 0x82148C98 PC1.2 0x004315B0 PC1.1 0x00431930 PC1.0 0x004319E0 XB1.0 ?.
+extern SettingT<INISettingCollection> bArchiveSkyBSA;  // Archive.cpp
+
 FileFinder::FILE_LOCATION FileFinder::LookForFile(char* apFilePath, UInt32 aiFlags, UInt32 aiArchiveType)
 {
+    // SkyBSA: a loose file wins over the archives (the folders first, then the archives).
+    if (bArchiveSkyBSA.uValue.b && !(aiFlags & SKIP_ARCHIVE))
+    {
+        FILE_LOCATION eLoose = LookForFile(apFilePath, aiFlags | SKIP_ARCHIVE, aiArchiveType);
+        if (eLoose != NOTFOUND)
+            return eLoose;
+        aiFlags |= SKIP_CWD | SKIP_PATHS;  // looked already
+    }
     if (!(aiFlags & SKIP_ARCHIVE) && ArchiveManager::FindFile(apFilePath, (ARCHIVE_TYPE)aiArchiveType))
         return ARCHIVE;
     if (!(aiFlags & SKIP_CWD) && _access(apFilePath, 0) != -1)

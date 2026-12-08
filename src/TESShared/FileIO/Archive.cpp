@@ -119,6 +119,7 @@ inline UInt32 ArchiveFile::ReadFromBuffer(void* apReadBuffer, UInt32 aiByteCount
 // Declarations of code that stayed in its original file.
 
 extern SettingT<INISettingCollection> sLocalMasterPath;
+extern SettingT<INISettingCollection> bArchiveSkyBSA;  // below: SkyBSA behaviour
 extern void (Error)(const char* format, ...);
 extern void (SendInitFlowMessage)(const char* format, ...);
 
@@ -722,7 +723,7 @@ bool ArchiveManager::OpenMasterArchives()
             ++pnewFileName;
 
         Archive* archive = OpenArchive(pnewFileName, 0, false);
-        if (archive)
+        if (archive && !bArchiveSkyBSA.uValue.b)
         {
             for (UInt32 type = 0; type < 9; ++type)
             {
@@ -730,7 +731,7 @@ bool ArchiveManager::OpenMasterArchives()
                     SetMasterArchive(archive, (ARCHIVE_TYPE_INDEX)type, false);
             }
         }
-        else
+        else if (!archive)
             ballMasterArchivesFound = false;
 #ifdef XENON
         pfilename = strtok(0, ",");
@@ -852,7 +853,7 @@ Archive* ArchiveManager::GetArchiveForFile(const char* apFileName, ARCHIVE_TYPE 
     UInt32 idirectoryIndex;
     UInt32 ifileIndex;
 
-    Archive* previous = ArchiveManager::pLastArchive;
+    Archive* previous = bArchiveSkyBSA.uValue.b ? 0 : ArchiveManager::pLastArchive;
     if (previous &&
         (static_cast<UInt16>(aeArchiveType) &
             static_cast<UInt16>(previous->iArchiveType)) &&
@@ -2195,6 +2196,12 @@ void CompressedArchiveFile::GetViewerStrings(NiViewerStringsArray* apStrings)
 // DEST PC1.2.1 0x00A17A10 XB1.2.1 ? PC1.2 0x00A17730 PC1.1 0x009EFC00 PC1.0 0x009DE5B0 XB1.0 ?.
 // GLOBAL PC1.2.1 0x00B04430 XB1.2.1 ? PC1.2 0x00B04430 PC1.1 0x00AEBBA8 PC1.0 0x00AD5D18 XB1.0 ?. Name src: OR PDB
 SettingT<INISettingCollection> ArchiveManager::bCheckRuntimeCollisions("bCheckRuntimeCollisions:Archive", false);
+// Port addition, SkyBSA's behaviour (DavidJCobb/oblivion-SkyBSA): loose files always override archives, whatever
+// their dates; an archive loaded later overrides one loaded earlier (plugin archives in load order, after the
+// SArchiveList ones); no lookups by hash in the first archive of a type only (MODT and the like reach loose files).
+// 0 restores retail: archives first, loose files only when newer with bInvalidateOlderFiles, the last archive that
+// had a file searched first, then the archives in load order.
+SettingT<INISettingCollection> bArchiveSkyBSA("bSkyBSA:Archive", true);
 
 // INIT PC1.2.1 0x009DAA10 XB1.2.1 ? PC1.2 0x009DA730 PC1.1 0x0099D0F0 PC1.0 0x0099ABB0 XB1.0 ?.
 // DEST PC1.2.1 0x00A17A40 XB1.2.1 ? PC1.2 0x00A17760 PC1.1 0x009EFC10 PC1.0 0x009DE5C0 XB1.0 ?.
@@ -2264,7 +2271,7 @@ ArchiveFile* ArchiveManager::GetFile(const char* apFileName, UInt32 aiBufferSize
     BSHash filenameHash;
     BSHash::MakeDirAndFile(relativePath, directoryHash, filenameHash);
 
-    Archive* ptempLastArchive = ArchiveManager::pLastArchive;
+    Archive* ptempLastArchive = bArchiveSkyBSA.uValue.b ? 0 : ArchiveManager::pLastArchive;
     if (ptempLastArchive &&
         (static_cast<UInt16>(aeArchiveType) &
             static_cast<UInt16>(ptempLastArchive->iArchiveType)) &&

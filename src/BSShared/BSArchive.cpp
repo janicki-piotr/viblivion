@@ -180,6 +180,8 @@ BSDirectoryEntry::BSDirectoryEntry() : iFiles(0), pFiles(0) {}
 
 // Name & args src: FNV PDB.
 // FUNCTION PC1.2.1 0x0042F4C0 XB1.2.1 0x821417E0 PC1.2 0x0042F220 PC1.1 0x0042DA60 PC1.0 0x0042DB10 XB1.0 ?.
+extern SettingT<INISettingCollection> bArchiveSkyBSA;  // Archive.cpp
+
 Archive* ArchiveManager::OpenArchive(const char* apArchiveName, UInt16 aiForceArchiveType,
     bool abInvalidateOtherArchives)
 {
@@ -224,7 +226,10 @@ Archive* ArchiveManager::OpenArchive(const char* apArchiveName, UInt16 aiForceAr
 
     if (!pArchiveList)
         pArchiveList = new BSSimpleList<Archive*>;
-    pArchiveList->Append(archive);
+    if (bArchiveSkyBSA.uValue.b)
+        pArchiveList->AddHead(archive);  // the latest archive is searched first
+    else
+        pArchiveList->Append(archive);
     if (aiForceArchiveType)
         *reinterpret_cast<UInt16*>(&archive->iArchiveType) = aiForceArchiveType;
     return archive;
